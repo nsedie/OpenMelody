@@ -41,7 +41,8 @@ fun Deck(app: MelodyApp,session: Session,s: BudsState,connect: () -> Unit,touch:
         }
         if (!s.connected) {
             Panel(if (s.connecting) "Connecting…" else "Disconnected") {
-                Note("Choose your paired earbuds or explore using the simulator.")
+                Note(if (s.connecting) "Opening the control link. Keep the earbuds awake."
+                    else "Pair Nord Buds 3 Pro in your phone’s Bluetooth settings, then choose your earbuds here.")
                 if (s.connecting) LinearProgressIndicator(Modifier.fillMaxWidth())
                 Button(connect) { Text("Choose connection") }
             }

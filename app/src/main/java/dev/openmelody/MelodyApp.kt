@@ -37,8 +37,9 @@ class MelodyApp : Application() {
     val store by lazy { Store(this) }
     val dsp by lazy { DspController(this) }
     val wellness by lazy { Wellness(this) }
-    val simulator = MockNordBuds3ProTransport()
-    val session by lazy { MutableStateFlow(makeSession(simulator)) }
+    val simulator by lazy { MockNordBuds3ProTransport() }
+    val preferredMode get() = startupMode(prefs.getString("mode", null))
+    val session by lazy { MutableStateFlow(makeSession(WaitingForDevice(preferredMode))) }
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 10)
     val codec = MutableStateFlow<String?>(null)
     val breadcrumb by lazy { MutableStateFlow(prefs.getString("last", null)) }
@@ -51,9 +52,8 @@ class MelodyApp : Application() {
     private val switching = Mutex()
     private var selectedAddress: String? = null
     val monitoringDevice get() = selectedAddress != null && nearby()
-    private var started = false
+    private var manualDisconnect = false
     var serviceRunning = false
-    var demoStarted = false
     var bleConfig = BleConfig()
     private val actions = Mutex()
     private var ring: Job? = null
@@ -98,14 +98,16 @@ class MelodyApp : Application() {
     })
 
     fun enter() {
-        if (!started) {
-            started = true
-            val address = prefs.getString("paired", null)
-            val mode = runCatching { Mode.valueOf(prefs.getString("mode", "MOCK")!!) }.getOrDefault(Mode.MOCK)
-            val device = if (mode != Mode.MOCK) paired().find { it.address == address } else null
-            if (device != null) switchTo(mode, device)
-            else if (!demoStarted) switchTo(Mode.MOCK)
-        }
+        val current = session.value
+        val state = current.buds.state.value
+        if (manualDisconnect || current.demo || state.connected || state.connecting || switching.isLocked) return
+        connectPreferred(preferredMode, paired())
+    }
+
+    fun connectPreferred(mode: Mode, devices: List<BluetoothDevice>): Boolean {
+        val address = startupAddress(prefs.getString("paired", null), devices.map { it.address }) ?: return false
+        switchTo(mode, devices.first { it.address == address })
+        return true
     }
 
     @SuppressLint("MissingPermission")
@@ -132,9 +134,8 @@ class MelodyApp : Application() {
                 if (mode != Mode.MOCK && device != null) {
                     if (!startServiceForAudio(real = true)) return@withLock
                     prefs.edit { putString("paired", device.address).putString("mode", mode.name) }
-                } else {
-                    demoStarted = true
                 }
+                manualDisconnect = false
                 ring?.cancelAndJoin()
                 wellness.cancelTimer()
                 old.controls.close()
@@ -154,6 +155,7 @@ class MelodyApp : Application() {
     }
 
     fun disconnect() {
+        manualDisconnect = true
         scope.launch {
             switching.withLock {
                 ring?.cancelAndJoin()

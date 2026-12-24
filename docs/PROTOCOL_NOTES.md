@@ -2,7 +2,7 @@
 
 ## Observed Evidence
 
-No APK or Bluetooth capture was supplied. The REA MCP server was unavailable. No local static inspection, physical test or traffic capture took place. No entry qualifies as [REA-VERIFIED] or [SNOOP-VERIFIED]. All wire values below use [COMMUNITY-BASELINE-064414] for the supplied baseline and published interoperability work, including family-level details applied conditionally to this model. [UNVERIFIED-TODO] marks open questions. Simulated packets have no evidentiary weight.
+No APK or Bluetooth capture was supplied. The REA MCP server was unavailable. No local APK inspection or traffic capture took place. A later v0.1.1 smoke test confirmed RFCOMM reconnection on a Galaxy S23. This did not independently verify individual wire constants. No entry qualifies as [REA-VERIFIED] or [SNOOP-VERIFIED]. All wire values below use [COMMUNITY-BASELINE-064414] for the supplied baseline and published interoperability work, including family-level details applied conditionally to this model. [UNVERIFIED-TODO] marks open questions. Simulated packets have no evidentiary weight.
 
 Sources used for the independent codecs
 

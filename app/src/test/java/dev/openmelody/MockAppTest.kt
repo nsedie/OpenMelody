@@ -39,11 +39,17 @@ class MockAppTest {
     }
 
     @Test fun openMockApplyPresetAndVisitAllTabs() {
+        val app = ui.activity.melody
+        assertFalse(app.session.value.demo)
+        assertNull(app.session.value.buds.state.value.left.battery)
+        if (app.nearby()) ui.onNodeWithContentDescription("Choose connection").performClick()
+        ui.onNode(hasText("RFCOMM") and isSelected()).assertExists()
+        ui.onNodeWithText("Mock").performClick()
+        ui.onNodeWithText("Start simulator").performScrollTo().performClick()
         ui.onNodeWithText("Nord Buds 3 Pro").assertIsDisplayed()
         preview("Buds")
         ui.onNodeWithText("Touch").performClick()
         ui.onNodeWithText("Apply quick preset").assertIsEnabled().performClick()
-        val app = ui.activity.melody
         // The rollback snapshot is committed on IO and resumed on Android's main looper.
         ui.waitUntil(10000) {
             ShadowLooper.idleMainLooper()

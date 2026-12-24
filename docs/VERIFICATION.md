@@ -1,4 +1,4 @@
-# OpenMelody 0.1.0 · Verification
+# OpenMelody 0.1.1 · Verification
 
 The Windows build ran `gradlew.bat test lint assembleDebug` with JDK 17, Gradle 9.6.0, AGP 9.4.0 and Android SDK 37.0.
 
@@ -9,8 +9,8 @@ The Windows build ran `gradlew.bat test lint assembleDebug` with JDK 17, Gradle 
 | Gestures | 10 | Assignment policy, first-read restoration, acknowledgement and read-back agreement |
 | DSP | 8 | Response at six reference frequencies, shelves, headroom, session band targets, per-ear settings and file interchange |
 | Data | 1 | JSON round-trip and rejected unknown rule |
-| App | 2 | Robolectric API 35 Mock preset, bypass, five screens, diagnostic redaction and bounded noise samples |
-| **Total** | **41** | **No failures or skipped tests** |
+| App | 4 | Startup mode and device selection, Robolectric API 35 Mock preset, bypass, five screens, diagnostic redaction and bounded noise samples |
+| **Total** | **43** | **No failures or skipped tests** |
 
 Lint passed with zero errors. App warnings cover library and tool updates and an externally reachable automation receiver. The receiver checks a user-generated opt-in token. The gestures module retains an editor warning because rollback persistence checks the synchronous commit result. See the [permission audit](PERMISSIONS.md).
 
@@ -18,7 +18,7 @@ To regenerate mock previews, set `$env:OPENMELODY_PREVIEWS='1'` and run `.\gradl
 
 ## Physical checks still open
 
-No connected Android device, supplied APK, Bluetooth capture or configured REA server was available. The [hardware checklist](HARDWARE_TEST_CHECKLIST.md) covers storage of the right-hold function, actual gesture execution, reconnect, the BLE mapping discrepancy, and effect attachment on the Galaxy S23. Android may withhold voice shortcuts, active codec reports and audio sessions. A stored gesture match does not guarantee the firmware will perform that action.
+A Galaxy S23 running Android 17 reconnected automatically over RFCOMM to paired 064414 earbuds after both an in-place upgrade and a cold start. The dashboard displayed battery and wear readings and the existing right-hold assignment. Physical gesture execution, BLE and audio processing remain unverified. The [hardware checklist](HARDWARE_TEST_CHECKLIST.md) covers storage of the right-hold function, actual gesture execution, reconnect, the BLE mapping discrepancy, and effect attachment on the Galaxy S23. Android may withhold voice shortcuts, active codec reports and audio sessions. A stored gesture match does not guarantee the firmware will perform that action.
 
 ## Scope of this build
 

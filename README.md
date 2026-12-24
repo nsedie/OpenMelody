@@ -1,10 +1,10 @@
 # OpenMelody
 
-An offline Android companion for OnePlus Nord Buds 3 Pro (064414). The project targets Android 17 (API 37) and supports API 28 and newer. The hardware checklist is written for the Galaxy S23. No phone or earbuds were attached during development.
+An offline Android companion for OnePlus Nord Buds 3 Pro (064414). The project targets Android 17 (API 37) and supports API 28 and newer. The hardware checklist is written for the Galaxy S23. Automatic RFCOMM reconnection was tested on a Galaxy S23 running Android 17.
 
-**[Download the Android APK · v0.1.0](https://github.com/nsedie/OpenMelody/releases/download/v0.1.0/OpenMelody-0.1.0-debug.apk)** · [Release notes and SHA-256 checksum](https://github.com/nsedie/OpenMelody/releases/tag/v0.1.0)
+**[Download the Android APK · v0.1.1](https://github.com/nsedie/OpenMelody/releases/download/v0.1.1/OpenMelody-0.1.1-debug.apk)** · [Release notes and SHA-256 checksum](https://github.com/nsedie/OpenMelody/releases/tag/v0.1.1)
 
-This is an experimental debug build for Android 9 and newer. It starts in Mock mode. Real Bluetooth behavior, including whether the firmware accepts Play/Pause on hold, still needs testing.
+This is an experimental debug build for Android 9 and newer. RFCOMM is the default. Actual gesture behavior depends on the firmware.
 
 <p align="center">
   <img src="docs/screens/Buds.png" width="30%" alt="Mock battery and noise controls">
@@ -14,9 +14,9 @@ This is an experimental debug build for Android 9 and newer. It starts in Mock m
 
 ## First run
 
-1. Download the APK above, open it on your Android phone and install **OpenMelody**. Simulated battery, gesture, fit and ANC results are labeled. The Focus player actually produces sound on the current media output.
-2. In **Touch**, select **Apply quick preset**. Check the right 1-second hold and both long holds. In **Lab**, enable **Reject hold writes** and try the right hold probe from a different initial assignment. Read-back must report a mismatch. Use **Restore Factory Controls** for stock gesture assignments, or restore the first recorded assignments. Neither action resets the device.
-3. Pair the earbuds under their original Bluetooth name, close HeyMelody, then tap the connection selector, allow Nearby devices, and select your pair. Start with **RFCOMM**. **Auto** and **RFCOMM** can both fall back to BLE. Confirm the actual link at the top. Subsequent launches try the saved pair. Choosing Mock again returns to simulation.
+1. Pair Nord Buds 3 Pro in Android Bluetooth settings and select them for media audio. Close HeyMelody. Install the APK above and open **OpenMelody**.
+2. Allow Nearby devices. OpenMelody tries RFCOMM with the saved pair or the only matching paired device. If several devices match, choose yours. Auto and RFCOMM can fall back to BLE. The top bar shows which link actually connected.
+3. For a hardware-free demo, open the connection selector and choose **Mock → Start simulator**. Mock is temporary. The next cold launch uses your last real connection mode. The screenshots above show simulated data.
 4. For the single requested change, use **Touch → Unlock All Actions (Experimental) → Right bud → Touch & hold (1s) → Play / Pause**. The quick preset changes multiple slots. Verify the real action, then reconnect and read it again. A firmware refusal or missing event can prevent remapping. Keep a copy of the original table. End temporary profiles before disconnecting.
 5. Under **Sound**, use the built-in profile at low volume. It is armed by default and bypassed away from the selected Nord media route. Start your player after connecting. Check for **Processing** and the attached band count. The optional global mode can fail on OEMs and offloaded paths. Mono opens Android settings. A limiter cannot guarantee a true-peak ceiling. Avoid stacking the on-bud EQ mirror with the same phone curve.
 

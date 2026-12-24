@@ -41,10 +41,14 @@ class MainActivity : ComponentActivity() {
             return
         }
         enableEdgeToEdge()
-        melody.enter()
-        setContent { Root(melody) }
+        setContent { Root(melody) { pickerOpen = it } }
     }
-    override fun onStart() { super.onStart(); melody.foreground = true }
+    override fun onStart() {
+        super.onStart()
+        melody.foreground = true
+        if (!isFinishing && !pickerOpen) melody.enter()
+    }
+    private var pickerOpen = false
     override fun onStop() { melody.foreground = false; super.onStop() }
 }
 
@@ -64,11 +68,12 @@ private enum class Tab(val title: String, val icon: ImageVector) {
 }
 
 @Composable
-private fun Root(app: MelodyApp) {
+private fun Root(app: MelodyApp, pickerChanged: (Boolean) -> Unit) {
     val session by app.session.collectAsState()
     val buds by session.buds.state.collectAsState()
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
-    var picker by rememberSaveable { mutableStateOf(false) }
+    var picker by rememberSaveable { mutableStateOf(!app.nearby() && session.buds is WaitingForDevice) }
+    SideEffect { pickerChanged(picker) }
     val host = remember { SnackbarHostState() }
     var dynamic by remember { mutableStateOf(app.prefs.getBoolean("dynamic",false)) }
     val colors = if (Build.VERSION.SDK_INT >= 31 && dynamic)
@@ -90,7 +95,7 @@ private fun Root(app: MelodyApp) {
                             Icon(Icons.Rounded.Circle,null,Modifier.size(8.dp),
                                 tint = if (session.demo) Color(0xFFFFCF92) else if (buds.connected) colors.secondary else colors.outline)
                             Text(when {
-                                !buds.connected && !buds.connecting -> "Connect"
+                                !buds.connected && !buds.connecting -> app.preferredMode.shortName()
                                 session.demo -> "Mock"
                                 buds.connecting -> "Linking"
                                 else -> buds.mode.shortName()
@@ -136,14 +141,16 @@ fun Mode.shortName() = when (this) {
 @Composable
 private fun ConnectDialog(app: MelodyApp,s: BudsState,close: () -> Unit) {
     val context = LocalContext.current
-    var mode by remember { mutableStateOf(if (s.mode == Mode.MOCK) Mode.AUTO else s.mode) }
+    var mode by rememberSaveable { mutableStateOf(app.preferredMode) }
     var paired by remember { mutableStateOf(app.paired()) }
     var granted by remember { mutableStateOf(app.nearby()) }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+    fun refresh() {
         granted = app.nearby()
         paired = app.paired()
+        if (granted && mode != Mode.MOCK && !s.connected && !s.connecting && app.connectPreferred(mode,paired)) close()
     }
-    val bluetooth = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { paired = app.paired() }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
+    val bluetooth = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { refresh() }
     AlertDialog(onDismissRequest = close, title = { Text("Connection") },text = {
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Pair in Bluetooth settings first. Close HeyMelody while using custom controls or audio.")
@@ -154,7 +161,7 @@ private fun ConnectDialog(app: MelodyApp,s: BudsState,close: () -> Unit) {
                 Mode.CLASSIC -> "Classic · Best for gesture read-back."
                 Mode.MOCK -> "Simulate 064414 locally without connecting to Bluetooth."
             })
-            if (mode == Mode.MOCK) Button({ app.prefs.edit { putString("mode","MOCK") }; app.switchTo(mode); close() }) { Text("Start simulator") }
+            if (mode == Mode.MOCK) Button({ app.switchTo(mode); close() }) { Text("Start simulator") }
             else {
                 if (!granted) Button({ permission.launch(buildList {
                     if (Build.VERSION.SDK_INT >= 31) add(Manifest.permission.BLUETOOTH_CONNECT)
@@ -167,7 +174,7 @@ private fun ConnectDialog(app: MelodyApp,s: BudsState,close: () -> Unit) {
                     }
                 }
                 TextButton({ bluetooth.launch(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }) { Text("Bluetooth settings") }
-                if (granted) TextButton({ paired = app.paired() }) { Text("Refresh list") }
+                if (granted) TextButton({ refresh() }) { Text("Refresh list") }
             }
         }
     },confirmButton = { TextButton(close) { Text("Close") } },dismissButton = {
