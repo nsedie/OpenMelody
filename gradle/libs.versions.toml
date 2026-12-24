@@ -1,0 +1,30 @@
+[versions]
+agp = "9.4.0"
+kotlin = "2.3.21"
+ksp = "2.3.14"
+room = "2.7.2"
+compose = "2025.12.01"
+coroutines = "1.10.2"
+
+[plugins]
+application = { id = "com.android.application", version.ref = "agp" }
+library = { id = "com.android.library", version.ref = "agp" }
+jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+
+[libraries]
+coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+core = { module = "androidx.core:core-ktx", version = "1.16.0" }
+activity = { module = "androidx.activity:activity-compose", version = "1.10.1" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose" }
+material = { module = "androidx.compose.material3:material3" }
+icons = { module = "androidx.compose.material:material-icons-extended", version = "1.7.8" }
+glance = { module = "androidx.glance:glance-appwidget", version = "1.1.1" }
+room = { module = "androidx.room:room-runtime", version.ref = "room" }
+roomCompiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+datastore = { module = "androidx.datastore:datastore-preferences", version = "1.1.7" }
+junit = { module = "junit:junit", version = "4.13.2" }
+json = { module = "org.json:json", version = "20250107" }
+robolectric = { module = "org.robolectric:robolectric", version = "4.16.1" }
+compose-test = { module = "androidx.compose.ui:ui-test-junit4" }
