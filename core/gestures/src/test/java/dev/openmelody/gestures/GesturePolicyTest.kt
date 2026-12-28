@@ -16,6 +16,34 @@ class GesturePolicyTest {
     private val original = mapOf(right to Action.ANC_CYCLE)
     private val wanted = mapOf(right to Action.PLAY_PAUSE)
 
+    @Test fun tripleSeekRoutesOnlyTheTwoTripleSlots() {
+        for (side in Side.entries) for (slot in Slot.entries) {
+            val key = Key(side, slot)
+            val expected = when {
+                slot != Slot.TRIPLE -> null
+                side == Side.LEFT -> PhoneAction.SEEK_BACK
+                else -> PhoneAction.SEEK_FORWARD
+            }
+            assertEquals(expected, GesturePolicy.seekAction(key))
+        }
+    }
+
+    @Test fun onlyNativeControlsHaveEarbudCodes() {
+        assertEquals(Action.PLAY_PAUSE, GesturePolicy.nativeAction(PhoneAction.PLAY_PAUSE))
+        assertEquals(Action.GAME_MODE, GesturePolicy.nativeAction(PhoneAction.TOGGLE_GAME))
+        assertNull(GesturePolicy.nativeAction(PhoneAction.SPEAK))
+        assertNull(GesturePolicy.nativeAction(PhoneAction.SEEK_FORWARD))
+        assertTrue(Action.VOICE_ASSISTANT in GesturePolicy.choices(Slot.TRIPLE, false))
+    }
+
+    @Test fun onlyConfirmedChangesReplacePhoneBindings() {
+        val left = Key(Side.LEFT, Slot.TRIPLE)
+        for (verdict in Verdict.entries) {
+            val results = mapOf(left to Attempt(Action.VOICE_ASSISTANT, verdict))
+            assertEquals(verdict == Verdict.VERIFIED, left in GesturePolicy.clearedBindings(results))
+        }
+    }
+
     @Test fun mockHoldAcceptanceRejectionAndReconnect() = runBlocking {
         val buds = MockNordBuds3ProTransport()
         buds.connect()

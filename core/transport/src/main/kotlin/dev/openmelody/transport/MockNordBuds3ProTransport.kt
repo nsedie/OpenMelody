@@ -23,6 +23,7 @@ class MockNordBuds3ProTransport : BudsTransport {
         dual = true, bass = 2, bassRange = -8..5, eq = List(6) { 0 }, canEq = true,
         presets = Reports.presets, preset = Reports.presets.keys.first(), spatial = false, prompt = 4,
         canFind = true, canFit = true, canManagePeers = true, goldenSound = false,
+        gestureEventsOffered = true,
         peers = listOf(Peer("This phone", true, true), Peer("Laptop", true), Peer("Tablet", false))
     ))
     private val trace = Trace()

@@ -31,7 +31,8 @@ internal fun BudsState.push(data: ByteArray, brief: Boolean = false): BudsState 
         Events.ANC_ID -> AncCodec.report(body, brief)?.let { copy(anc = it) } ?: this
         Events.WEAR_ID -> wearing(body)
         Events.BATTERY_ID -> batteries(body)
-        Events.GAME_ID -> if (body.u(0) in 0..1) copy(game = body.u(0) == 1) else this
+        Events.GAME_ID -> if (body.u(0) in 0..1 && game != (body.u(0) == 1))
+            copy(game = body.u(0) == 1, priorGame = game, lastGameChange = System.nanoTime()) else this
         Events.PEERS_ID -> paired(body)
         Events.FIT_ID -> {
             if (body.size !in listOf(2, 4)) return this

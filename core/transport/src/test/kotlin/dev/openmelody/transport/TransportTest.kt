@@ -11,6 +11,19 @@ import org.junit.Test
 class TransportTest {
     private val hold = Key(Side.RIGHT, Slot.HOLD)
 
+    @Test fun gameTriggerRetainsPriorModeAcrossRepeatedReports() {
+        val before = BudsState(game = false)
+        val enabled = before.push(bytes(Events.GAME_ID, 1))
+        assertEquals(true, enabled.game)
+        assertEquals(false, enabled.priorGame)
+        assertNotNull(enabled.lastGameChange)
+        assertEquals(enabled, enabled.push(bytes(Events.GAME_ID, 1)))
+        assertEquals(enabled, enabled.push(bytes(Events.GAME_ID, 3)))
+        val disabled = enabled.push(bytes(Events.GAME_ID, 0))
+        assertEquals(true, disabled.priorGame)
+        assertEquals(false, disabled.game)
+    }
+
     @Test fun mockBothWriteOutcomesAndReconnect() = runBlocking {
         val mock = MockNordBuds3ProTransport()
         mock.connect()

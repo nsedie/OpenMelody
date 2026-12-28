@@ -32,14 +32,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import dev.openmelody.transport.*
 
-class MainActivity : ComponentActivity() {
+// Bluetooth starts this with NEW_TASK. Never bring the main UI in front of video.
+class VoiceShortcutActivity : android.app.Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (intent.action == Intent.ACTION_VOICE_COMMAND && intent.component?.className == "$packageName.VoiceCommand") {
             melody.session.value.controls.handleVoiceCommand()
-            finish()
-            return
         }
+        finish()
+    }
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent { Root(melody) { pickerOpen = it } }
     }

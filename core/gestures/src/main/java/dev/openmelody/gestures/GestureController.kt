@@ -41,6 +41,9 @@ data class GestureState(
     val voiceEnabled: Boolean = false,
     val voiceAction: PhoneAction = PhoneAction.PLAY_PAUSE,
     val rawActions: Map<Key, PhoneAction> = emptyMap(),
+    val observed: Set<Key> = emptySet(),
+    val tripleSeek: Boolean = false,
+    val seekSignal: Action = Action.VOICE_ASSISTANT,
     val appPackage: String = ""
 ) {
     val temporaryProfile get() = locked || solo != null || pendingRestore
@@ -89,7 +92,10 @@ class GestureController(
                 val pending = connected && saved("override").isNotEmpty()
                 mutable.update {
                     it.copy(
-                        attempts = emptyMap(), locked = false, autoSolo = false, solo = null,
+                        attempts = emptyMap(), observed = emptySet(), locked = false, autoSolo = false, solo = null,
+                        tripleSeek = connected && prefs.getBoolean("${deviceKey()}.tripleSeek", false),
+                        seekSignal = Action.entries.find { a -> a.name == prefs.getString("${deviceKey()}.signal", null) }
+                            ?: Action.VOICE_ASSISTANT,
                         pendingRestore = pending, unlocked = false,
                         message = if (pending) "A temporary profile is still saved. Restore it before editing." else ""
                     )
@@ -107,8 +113,37 @@ class GestureController(
         }
         active.launch {
             transport.gestures.collect { key ->
-                state.value.rawActions[key]?.let { trigger(it, key.id()) }
+                mutable.update { it.copy(observed = it.observed + key) }
+                val s = state.value
+                if (s.tripleSeek && key in GesturePolicy.seekSlots) {
+                    if ((s.seekSignal != Action.VOICE_ASSISTANT || s.voiceEnabled) && !s.temporaryProfile && !s.busy &&
+                        buds.value.mappings[key] == s.seekSignal) {
+                        GesturePolicy.seekAction(key)?.let { trigger(it, key.id()) }
+                        if (s.seekSignal == Action.GAME_MODE) restoreGameAfterTap()
+                    }
+                } else s.rawActions[key]?.let { trigger(it, key.id()) }
             }
+        }
+    }
+
+    private var gameRestore: Job? = null
+    private fun restoreGameAfterTap() {
+        val tap = System.nanoTime()
+        val device = deviceKey()
+        gameRestore?.cancel()
+        gameRestore = active.launch {
+            delay(160)
+            val current = buds.value
+            if (!current.connected || deviceKey() != device || !state.value.tripleSeek ||
+                state.value.seekSignal != Action.GAME_MODE || state.value.busy) return@launch
+            val before = current.priorGame
+            val changed = current.lastGameChange
+            if (before == null || changed == null || changed - tap !in -450_000_000L..200_000_000L) {
+                report("Check Game mode. No matching change was received.")
+                return@launch
+            }
+            if (current.game != before && !transport.setGame(before))
+                report("Check Game mode. Restoring it could not be verified.")
         }
     }
 
@@ -154,8 +189,55 @@ class GestureController(
     }
 
     fun handleVoiceCommand() {
-        if (state.value.voiceEnabled && !simulated) trigger(state.value.voiceAction, "voice")
+        // The same touch produces an ear-specific F1 event and an unlabelled
+        // Android voice intent, in either order. Only F1 may seek in split mode.
+        val s = state.value
+        if (s.voiceEnabled && !(s.tripleSeek && s.seekSignal == Action.VOICE_ASSISTANT) && !simulated)
+            trigger(s.voiceAction, "voice")
     }
+
+    fun setTripleSeek(enabled: Boolean, signal: Action = Action.VOICE_ASSISTANT) = operation {
+        requireManual()
+        if (!enabled) {
+            saveSeek(false)
+            report("Separate seeks off. Reassign the two slots to change their built-in action.")
+            return@operation
+        }
+        check(!simulated && phone.canSeek()) { "Enable OpenMelody notification access first." }
+        val table = read()
+        check(signal in listOf(Action.NONE, Action.VOICE_ASSISTANT, Action.GAME_MODE))
+        if (signal == Action.GAME_MODE) check(buds.value.game != null) { "Game mode status is unavailable." }
+        val target = GesturePolicy.seekSlots.mapValues { signal }
+        check(table.keys.containsAll(target.keys)) { "Both triple taps must be reported." }
+        val changes = target.filter { (key, action) -> table[key] != action }
+        if (changes.isNotEmpty()) {
+            val results = write(table, changes)
+            if (GesturePolicy.clearedBindings(results) != changes.keys) return@operation
+        }
+        val verified = read()
+        check(target.all { (key, action) -> verified[key] == action }) { "Triple taps could not be verified." }
+        if (signal == Action.VOICE_ASSISTANT) {
+            setVoice(true)
+            if (!state.value.voiceEnabled) return@operation
+        }
+        target.keys.forEach { setPhoneAction(it, null) }
+        saveSeek(true, signal)
+        report("Triple taps verified. Left rewinds 10 s and right advances 10 s.")
+    }
+
+    private fun saveSeek(enabled: Boolean, signal: Action = state.value.seekSignal) {
+        val id = deviceKey()
+        prefs.edit {
+            putBoolean("$id.tripleSeek", enabled)
+            putString("$id.signal", signal.name)
+        }
+        mutable.update { it.copy(tripleSeek = enabled, seekSignal = signal) }
+    }
+
+    fun testSpeech() = trigger(PhoneAction.SPEAK, "preview")
+    fun hasSeekAccess() = phone.canSeek()
+    fun testSeek(forward: Boolean) =
+        trigger(if (forward) PhoneAction.SEEK_FORWARD else PhoneAction.SEEK_BACK, "preview")
 
     private fun trigger(action: PhoneAction, source: String) {
         if (!buds.value.connected || state.value.locked && action != PhoneAction.TOGGLE_LOCK) return
@@ -185,6 +267,23 @@ class GestureController(
         if (action in GesturePolicy.choices(key.slot, state.value.unlocked)) change(mapOf(key to action))
     }
 
+    // A voice command carries no ear or slot ID. Only change the shared shortcut
+    // after explicit confirmation and a successful read-back for this slot.
+    fun assignVoice(key: Key, action: PhoneAction) = operation {
+        requireManual()
+        check(!simulated && Action.VOICE_ASSISTANT in GesturePolicy.choices(key.slot, state.value.unlocked))
+        val results = write(read(), mapOf(key to Action.VOICE_ASSISTANT))
+        if (results[key]?.verdict == Verdict.VERIFIED) {
+            setVoice(true)
+            if (state.value.voiceEnabled) {
+                if (state.value.tripleSeek) saveSeek(false)
+                setPhoneAction(null, action)
+                setPhoneAction(key, null)
+                report("Voice assistant verified on buds. Try the gesture and select OpenMelody if prompted.")
+            }
+        }
+    }
+
     fun quickPreset() = change(GesturePolicy.quickPreset)
 
     fun restoreControls(factory: Boolean) = operation {
@@ -195,7 +294,7 @@ class GestureController(
         when {
             original.isEmpty() -> report("No baseline controls were captured on this device.")
             differences.isEmpty() -> report("These controls already match the saved baseline.")
-            else -> write(table, differences)
+            else -> clearVerified(write(table, differences))
         }
     }
 
@@ -205,7 +304,15 @@ class GestureController(
 
     private fun change(request: Assignments) = operation {
         requireManual()
-        write(read(), request)
+        clearVerified(write(read(), request))
+    }
+
+    private fun clearVerified(results: Map<Key, Attempt>) {
+        if (simulated) return
+        for (key in GesturePolicy.clearedBindings(results)) {
+            if (key in GesturePolicy.seekSlots && state.value.tripleSeek) saveSeek(false)
+            if (key in state.value.rawActions) setPhoneAction(key, null)
+        }
     }
 
     fun toggleLock() = operation {
@@ -298,7 +405,7 @@ class GestureController(
             return table
         }
 
-        suspend fun write(table: Assignments, requested: Assignments) {
+        suspend fun write(table: Assignments, requested: Assignments): Map<Key, Attempt> {
             val writer = GestureWriter(::read) { key, action ->
                 ensureCurrent()
                 transport.writeGesture(key, action)
@@ -318,6 +425,7 @@ class GestureController(
                 it.copy(attempts = (it.attempts - requested.keys) + results, message =
                     "$title · $accepted of ${requested.size} matched with acknowledgement.")
             }
+            return results
         }
     }
 

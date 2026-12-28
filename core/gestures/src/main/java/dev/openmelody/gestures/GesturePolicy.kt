@@ -15,6 +15,28 @@ data class Attempt(val requested: Action, val verdict: Verdict)
 internal typealias Assignments = Map<Key, Action>
 
 object GesturePolicy {
+    val seekSlots = Side.entries.associate { Key(it, Slot.TRIPLE) to Action.VOICE_ASSISTANT }
+
+    fun seekAction(key: Key): PhoneAction? = when {
+        key !in seekSlots -> null
+        key.side == Side.LEFT -> PhoneAction.SEEK_BACK
+        else -> PhoneAction.SEEK_FORWARD
+    }
+
+    fun nativeAction(action: PhoneAction): Action? = when (action) {
+        PhoneAction.PLAY_PAUSE -> Action.PLAY_PAUSE
+        PhoneAction.NEXT -> Action.NEXT
+        PhoneAction.PREVIOUS -> Action.PREVIOUS
+        PhoneAction.VOLUME_UP -> Action.VOLUME_UP
+        PhoneAction.VOLUME_DOWN -> Action.VOLUME_DOWN
+        PhoneAction.ANC_CYCLE -> Action.ANC_CYCLE
+        PhoneAction.TOGGLE_GAME -> Action.GAME_MODE
+        else -> null
+    }
+
+    internal fun clearedBindings(results: Map<Key, Attempt>) =
+        results.filterValues { it.verdict == Verdict.VERIFIED }.keys
+
     val rightHold = Key(Side.RIGHT, Slot.HOLD)
     // Ordinary assignments for the 064414 default profile. See PROTOCOL_NOTES.md.
     val factory = buildMap {

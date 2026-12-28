@@ -152,6 +152,7 @@ internal class WireSession(
         status.update {
             it.copy(
                 canFind = supported(Command.FIND),
+                gestureEventsOffered = Events.GESTURE_ID in wanted,
                 canFit = supported(Command.FIT) && Events.FIT_ID in wanted,
                 ancModes = if (supported(Command.ANC)) Anc.entries.toSet() else emptySet()
             )

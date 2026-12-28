@@ -31,7 +31,10 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <activity-alias android:name=".VoiceCommand" android:targetActivity=".MainActivity"
+        <activity android:name=".VoiceShortcutActivity" android:exported="false"
+            android:theme="@android:style/Theme.NoDisplay" android:taskAffinity=""
+            android:noHistory="true" android:excludeFromRecents="true"/>
+        <activity-alias android:name=".VoiceCommand" android:targetActivity=".VoiceShortcutActivity"
             android:exported="true" android:enabled="false" android:permission="android.permission.BLUETOOTH_PRIVILEGED">
             <intent-filter>
                 <action android:name="android.intent.action.VOICE_COMMAND"/>

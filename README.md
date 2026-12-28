@@ -2,7 +2,7 @@
 
 An offline Android companion for OnePlus Nord Buds 3 Pro (064414). The project targets Android 17 (API 37) and supports API 28 and newer. The hardware checklist is written for the Galaxy S23. Automatic RFCOMM reconnection was tested on a Galaxy S23 running Android 17.
 
-**[Download the Android APK · v0.1.1](https://github.com/nsedie/OpenMelody/releases/download/v0.1.1/OpenMelody-0.1.1-debug.apk)** · [Release notes and SHA-256 checksum](https://github.com/nsedie/OpenMelody/releases/tag/v0.1.1)
+**[Download the Android APK · v0.1.3](https://github.com/nsedie/OpenMelody/releases/download/v0.1.3/OpenMelody-0.1.3-debug.apk)** · [Release notes and SHA-256 checksums](https://github.com/nsedie/OpenMelody/releases/tag/v0.1.3)
 
 This is an experimental debug build for Android 9 and newer. RFCOMM is the default. Actual gesture behavior depends on the firmware.
 
@@ -21,6 +21,26 @@ This is an experimental debug build for Android 9 and newer. RFCOMM is the defau
 5. Under **Sound**, use the built-in profile at low volume. It is armed by default and bypassed away from the selected Nord media route. Start your player after connecting. Check for **Processing** and the attached band count. The optional global mode can fail on OEMs and offloaded paths. Mono opens Android settings. A limiter cannot guarantee a true-peak ceiling. Avoid stacking the on-bud EQ mirror with the same phone curve.
 
 Read [the Galaxy S23 hardware checklist](docs/HARDWARE_TEST_CHECKLIST.md) before using physical writes or Find. See [protocol evidence and gaps](docs/PROTOCOL_NOTES.md) for the conflicting BLE ANC tables, read-only operations, and per-feature gates. Do not use the device name alone to establish hardware identity. The control session must also pass its model check.
+
+## Triple-tap seeking in 0.1.3
+
+Open **Touch → Set up media seek access** and enable **OpenMelody** in Android notification access. This permission allows access to notifications as well as active media sessions. OpenMelody uses it to find the player. Try **Test −10 s** and **Test +10 s** with a seekable video playing.
+
+Enable **Touch → Triple tap to seek** and confirm. With the control link connected, the ear-specific Bluetooth event rewinds 10 seconds on the left and advances 10 seconds on the right. The firmware must report the tap. Use **Change seek trigger** to choose which built-in control both slots use.
+
+- **Voice assistant** sends a tap event and launches Android's voice shortcut, which can put video into picture-in-picture. Choose OpenMelody when prompted. While using this trigger, OpenMelody ignores the shared voice command to prevent double seeks.
+- **None** is silent but some firmware stops reporting taps.
+- **Game mode** may play a tone. OpenMelody attempts to restore the previous mode after a matching Bluetooth update. Without the app connected, both gestures simply toggle Game mode.
+
+Disabling the switch leaves the selected built-in action on both earbuds. Reassign those slots to restore your previous controls.
+
+## Other phone actions
+
+In **Touch**, select an ear and a gesture. Use the earbud controls for built-in actions. The **Phone actions** section shows whether the buds report taps. If a gesture arrives directly, the original earbud control can still run alongside the phone action.
+
+For spoken updates, choose **Left bud → Triple tap → Use voice shortcut → Speak time and battery → Apply shortcut**. OpenMelody writes Voice assistant to that slot and checks the result. Triple-tap and choose OpenMelody in Android's chooser. All commands routed to this shortcut share one action. Choosing **Always** also affects other matching voice commands. **Test time and battery** checks the installed offline English voice independently.
+
+To undo this setup, restore the previous earbud action in the same slot, disable **Voice shortcut** under **Android actions**, and clear OpenMelody's defaults in Android app settings if needed.
 
 ## Build
 
